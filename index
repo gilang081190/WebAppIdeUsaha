@@ -1,0 +1,640 @@
+import React, { useState } from 'react';
+
+// Main App component
+const App = () => {
+    // State variables for user inputs
+    const [bidangUsaha, setBidangUsaha] = useState('');
+    const [jenisProduk, setJenisProduk] = useState('');
+    const [targetPasar, setTargetPasar] = useState('');
+    const [lingkupPemasaran, setLingkupPemasaran] = useState('');
+    const [bahanUtamaProduk, setBahanUtamaProduk] = useState('');
+
+    // State variables for generated output
+    const [namaProduk, setNamaProduk] = useState('');
+    const [analisisSwot, setAnalisisSwot] = useState(null);
+    const [analisisBmc, setAnalisisBmc] = useState(null);
+    const [saranMerkJual, setSaranMerkJual] = useState([]);
+    const [caraPembuatan, setCaraPembuatan] = useState('');
+    const [saranKemasan, setSaranKemasan] = useState([]);
+    const [caraPemasaran, setCaraPemasaran] = useState('');
+    const [logoUrl, setLogoUrl] = useState('');
+
+    // New states for V2.0 features
+    const [analisisPasar, setAnalisisPasar] = useState(null); // For market trends & competitor analysis
+    const [simulasiKeuangan, setSimulasiKeuangan] = useState(null); // For financial projections
+    const [kontenPemasaran, setKontenPemasaran] = useState(null); // For slogans, social media posts
+
+    // State for loading indicators and error messages
+    const [isLoading, setIsLoading] = useState(false); // For text generation
+    const [isLogoLoading, setIsLogoLoading] = useState(false); // For logo generation
+    const [error, setError] = useState('');
+
+    // Function to call the Gemini API for text generation
+    const generateIdea = async () => {
+        setIsLoading(true);
+        setError('');
+        // Reset all output states
+        setNamaProduk('');
+        setAnalisisSwot(null);
+        setAnalisisBmc(null);
+        setSaranMerkJual([]);
+        setCaraPembuatan('');
+        setSaranKemasan([]);
+        setCaraPemasaran('');
+        setLogoUrl('');
+        setAnalisisPasar(null);
+        setSimulasiKeuangan(null);
+        setKontenPemasaran(null);
+        setIsLogoLoading(false);
+
+        // Constructing the prompt with all inputs and specific requests for new output fields
+        const prompt = `
+        Buatkan ide bisnis berdasarkan informasi berikut, dan berikan output dalam format JSON. Pastikan semua bagian JSON terisi penuh dan relevan.
+
+        Bidang Usaha: ${bidangUsaha}
+        Jenis Produk: ${jenisProduk}
+        Target Pasar: ${targetPasar}
+        Lingkup Pemasaran: ${lingkupPemasaran}
+        Bahan Utama Produk: ${bahanUtamaProduk}
+
+        Format JSON yang diinginkan:
+        {
+          "namaProduk": "[Nama Produk yang menarik, bisa barang atau jasa]",
+          "analisisSwot": {
+            "kekuatan": ["Kekuatan 1", "Kekuatan 2", "..."],
+            "kelemahan": ["Kelemahan 1", "Kelemahan 2", "..."],
+            "peluang": ["Peluang 1", "Peluang 2", "..."],
+            "ancaman": ["Ancaman 1", "Ancaman 2", "..."]
+          },
+          "analisisBisnisModelCanvas": {
+            "segmenPelanggan": "[Deskripsi segmen pelanggan]",
+            "proposisiNilai": "[Deskripsi proposisi nilai]",
+            "saluran": "[Deskripsi saluran]",
+            "hubunganPelanggan": "[Deskripsi hubungan pelanggan]",
+            "arusPendapatan": "[Deskripsi arus pendapatan]",
+            "sumberDayaUtama": "[Deskripsi sumber daya utama]",
+            "aktivitasKunci": "[Deskripsi aktivitas kunci]",
+            "kemitraanKunci": "[Deskripsi kemitraan kunci]",
+            "strukturBiaya": "[Deskripsi struktur biaya]"
+          },
+          "saranMerkJual": ["Merk 1", "Merk 2", "Merk 3"],
+          "caraPembuatan": "Komposisi:\n- [Bahan 1]: [Takaran]\n- [Bahan 2]: [Takaran]\n...\n\nTahap Pembuatan:\n1. [Langkah 1]\n2. [Langkah 2]\n...",
+          "saranKemasan": ["Saran Kemasan 1", "Saran Kemasan 2", "..."],
+          "caraPemasaran": "[Deskripsi cara pemasaran efektif untuk produk tersebut, mencakup strategi online, offline, promosi, dll. Berikan detail yang relevan dengan jenis produk dan target pasar.]",
+          "analisisPasar": {
+            "trenPasar": "[Deskripsi tren pasar relevan yang disimulasikan berdasarkan pengetahuan umum AI]",
+            "analisisPesaing": "[Deskripsi singkat tentang potensi pesaing dan keunggulan kompetitif yang disimulasikan]",
+            "ukuranPasarEstimasi": "[Estimasi ukuran pasar atau demografi target yang disimulasikan]"
+          },
+          "simulasiKeuangan": {
+            "biayaAwalEstimasi": "[Estimasi biaya awal dalam format teks, contoh: Rp 5.000.000 - Rp 10.000.000]",
+            "proyeksiPendapatanBulananSederhana": "[Proyeksi pendapatan bulanan sederhana dalam format teks, contoh: Rp 2.000.000 - Rp 5.000.000]",
+            "titikImpasEstimasi": "[Estimasi titik impas dalam format teks, contoh: 3-6 bulan]"
+          },
+          "kontenPemasaran": {
+            "slogan": ["Slogan 1", "Slogan 2"],
+            "postinganMediaSosialContoh": ["Contoh postingan Instagram", "Contoh postingan Facebook"],
+            "ideMateriPromosi": ["Ide brosur", "Ide deskripsi website"]
+          }
+        }
+        `;
+
+        const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+        const apiKey = ""; // API key will be provided by the environment
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+        // Define the expected JSON schema for structured output, including all new fields
+        const responseSchema = {
+            type: "OBJECT",
+            properties: {
+                namaProduk: { type: "STRING" },
+                analisisSwot: {
+                    type: "OBJECT",
+                    properties: {
+                        kekuatan: { type: "ARRAY", items: { type: "STRING" } },
+                        kelemahan: { type: "ARRAY", items: { type: "STRING" } },
+                        peluang: { type: "ARRAY", items: { type: "STRING" } },
+                        ancaman: { type: "ARRAY", items: { type: "STRING" } },
+                    },
+                    required: ["kekuatan", "kelemahan", "peluang", "ancaman"],
+                },
+                analisisBisnisModelCanvas: {
+                    type: "OBJECT",
+                    properties: {
+                        segmenPelanggan: { type: "STRING" },
+                        proposisiNilai: { type: "STRING" },
+                        saluran: { type: "STRING" },
+                        hubunganPelanggan: { type: "STRING" },
+                        arusPendapatan: { type: "STRING" },
+                        sumberDayaUtama: { type: "STRING" },
+                        aktivitasKunci: { type: "STRING" },
+                        kemitraanKunci: { type: "STRING" },
+                        strukturBiaya: { type: "STRING" },
+                    },
+                    required: [
+                        "segmenPelanggan", "proposisiNilai", "saluran", "hubunganPelanggan",
+                        "arusPendapatan", "sumberDayaUtama", "aktivitasKunci",
+                        "kemitraanKunci", "strukturBiaya",
+                    ],
+                },
+                saranMerkJual: { type: "ARRAY", items: { type: "STRING" } },
+                caraPembuatan: { type: "STRING" },
+                saranKemasan: { type: "ARRAY", items: { type: "STRING" } },
+                caraPemasaran: { type: "STRING" },
+                analisisPasar: { // New schema for market analysis
+                    type: "OBJECT",
+                    properties: {
+                        trenPasar: { type: "STRING" },
+                        analisisPesaing: { type: "STRING" },
+                        ukuranPasarEstimasi: { type: "STRING" },
+                    },
+                    required: ["trenPasar", "analisisPesaing", "ukuranPasarEstimasi"],
+                },
+                simulasiKeuangan: { // New schema for financial simulation
+                    type: "OBJECT",
+                    properties: {
+                        biayaAwalEstimasi: { type: "STRING" },
+                        proyeksiPendapatanBulananSederhana: { type: "STRING" },
+                        titikImpasEstimasi: { type: "STRING" },
+                    },
+                    required: ["biayaAwalEstimasi", "proyeksiPendapatanBulananSederhana", "titikImpasEstimasi"],
+                },
+                kontenPemasaran: { // New schema for marketing content
+                    type: "OBJECT",
+                    properties: {
+                        slogan: { type: "ARRAY", items: { type: "STRING" } },
+                        postinganMediaSosialContoh: { type: "ARRAY", items: { type: "STRING" } },
+                        ideMateriPromosi: { type: "ARRAY", items: { type: "STRING" } },
+                    },
+                    required: ["slogan", "postinganMediaSosialContoh", "ideMateriPromosi"],
+                },
+            },
+            required: [
+                "namaProduk", "analisisSwot", "analisisBisnisModelCanvas", "saranMerkJual",
+                "caraPembuatan", "saranKemasan", "caraPemasaran", "analisisPasar",
+                "simulasiKeuangan", "kontenPemasaran"
+            ],
+        };
+
+        const payload = {
+            contents: chatHistory,
+            generationConfig: {
+                responseMimeType: "application/json",
+                responseSchema: responseSchema,
+            },
+        };
+
+        let retries = 0;
+        const maxRetries = 5;
+        const baseDelay = 1000; // 1 second
+
+        while (retries < maxRetries) {
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    const jsonString = result.candidates[0].content.parts[0].text;
+                    const parsedJson = JSON.parse(jsonString);
+
+                    // Set all output states, including new ones
+                    setNamaProduk(parsedJson.namaProduk || '');
+                    setAnalisisSwot(parsedJson.analisisSwot || null);
+                    setAnalisisBmc(parsedJson.analisisBisnisModelCanvas || null);
+                    setSaranMerkJual(parsedJson.saranMerkJual || []);
+                    setCaraPembuatan(parsedJson.caraPembuatan || '');
+                    setSaranKemasan(parsedJson.saranKemasan || []);
+                    setCaraPemasaran(parsedJson.caraPemasaran || '');
+                    setAnalisisPasar(parsedJson.analisisPasar || null);
+                    setSimulasiKeuangan(parsedJson.simulasiKeuangan || null);
+                    setKontenPemasaran(parsedJson.kontenPemasaran || null);
+
+                    // Call function to generate logo after successful text generation
+                    if (parsedJson.namaProduk && jenisProduk && bidangUsaha) {
+                        generateLogo(parsedJson.namaProduk, jenisProduk, bidangUsaha);
+                    }
+                    break; // Exit loop on success
+                } else {
+                    throw new Error('Unexpected response structure from API.');
+                }
+            } catch (e) {
+                console.error('Error generating idea:', e);
+                setError(`Gagal menghasilkan ide: ${e.message}. Coba lagi.`);
+                retries++;
+                if (retries < maxRetries) {
+                    const delay = baseDelay * Math.pow(2, retries - 1);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            } finally {
+                setIsLoading(false);
+            }
+        }
+        if (retries === maxRetries) {
+            setError('Gagal menghasilkan ide setelah beberapa kali percobaan. Silakan coba lagi nanti.');
+        }
+    };
+
+    // Function to call the Imagen API for logo generation
+    const generateLogo = async (productName, productType, businessField) => {
+        setIsLogoLoading(true);
+        setLogoUrl('');
+        const logoPrompt = `Logo for a product named "${productName}" which is a "${productType}". The logo should be simple, modern, and represent the "${businessField}" sector. It should be suitable for a product label.`;
+
+        const payload = {
+            instances: { prompt: logoPrompt },
+            parameters: { "sampleCount": 1 }
+        };
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+
+        let retries = 0;
+        const maxRetries = 5;
+        const baseDelay = 1000;
+
+        while (retries < maxRetries) {
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                if (result.predictions && result.predictions.length > 0 && result.predictions[0].bytesBase64Encoded) {
+                    const imageUrl = `data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`;
+                    setLogoUrl(imageUrl);
+                    break; // Exit loop on success
+                } else {
+                    throw new Error('Unexpected response structure from image API.');
+                }
+            } catch (e) {
+                console.error('Error generating logo:', e);
+                retries++;
+                if (retries < maxRetries) {
+                    const delay = baseDelay * Math.pow(2, retries - 1);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            } finally {
+                setIsLogoLoading(false);
+            }
+        }
+        if (retries === maxRetries) {
+            console.error('Failed to generate logo after multiple retries.');
+            // Optionally, set a specific error message for logo generation if needed
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 sm:p-6 lg:p-8 font-sans text-gray-800">
+            <div className="max-w-4xl mx-auto bg-white shadow-xl rounded-2xl p-6 sm:p-8 lg:p-10 border border-blue-200">
+                <h1 className="text-3xl sm:text-4xl font-extrabold text-center text-indigo-700 mb-8">
+                    <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">
+                        Pembuat Ide Usaha Inovatif
+                    </span>
+                </h1>
+
+                {/* Input Section */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div>
+                        <label htmlFor="bidangUsaha" className="block text-sm font-medium text-gray-700 mb-1">
+                            Bidang Usaha <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="bidangUsaha"
+                            value={bidangUsaha}
+                            onChange={(e) => setBidangUsaha(e.target.value)}
+                            placeholder="Contoh: Teknologi, Kuliner, Kesehatan"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition duration-200"
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="jenisProduk" className="block text-sm font-medium text-gray-700 mb-1">
+                            Jenis Produk <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="jenisProduk"
+                            value={jenisProduk}
+                            onChange={(e) => setJenisProduk(e.target.value)}
+                            placeholder="Contoh: Aplikasi mobile, Makanan ringan, Layanan konsultasi"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition duration-200"
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="targetPasar" className="block text-sm font-medium text-gray-700 mb-1">
+                            Target Pasar <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="targetPasar"
+                            value={targetPasar}
+                            onChange={(e) => setTargetPasar(e.target.value)}
+                            placeholder="Contoh: Mahasiswa, Keluarga muda, UMKM"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition duration-200"
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="lingkupPemasaran" className="block text-sm font-medium text-gray-700 mb-1">
+                            Lingkup Pemasaran <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="lingkupPemasaran"
+                            value={lingkupPemasaran}
+                            onChange={(e) => setLingkupPemasaran(e.target.value)}
+                            placeholder="Contoh: Lokal, Nasional, Online"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition duration-200"
+                        />
+                    </div>
+                    <div>
+                        <label htmlFor="bahanUtamaProduk" className="block text-sm font-medium text-gray-700 mb-1">
+                            Bahan Utama Produk <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="bahanUtamaProduk"
+                            value={bahanUtamaProduk}
+                            onChange={(e) => setBahanUtamaProduk(e.target.value)}
+                            placeholder="Contoh: Kopi Arabika, Kode Python, Sayuran Organik"
+                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-transparent transition duration-200"
+                        />
+                    </div>
+                </div>
+
+                <button
+                    onClick={generateIdea}
+                    disabled={isLoading || isLogoLoading || !bidangUsaha || !jenisProduk || !targetPasar || !lingkupPemasaran || !bahanUtamaProduk}
+                    className={`w-full py-3 px-6 rounded-xl text-lg font-semibold transition duration-300 ease-in-out transform hover:scale-105
+                        ${(isLoading || isLogoLoading)
+                            ? 'bg-gray-400 cursor-not-allowed'
+                            : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-md hover:shadow-lg'
+                        }`}
+                >
+                    {(isLoading || isLogoLoading) ? (
+                        <div className="flex items-center justify-center">
+                            <svg className="animate-spin h-5 w-5 mr-3 text-white" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            {isLoading ? 'Membuat Ide...' : 'Membuat Logo...'}
+                        </div>
+                    ) : (
+                        'Buat Ide Usaha!'
+                    )}
+                </button>
+
+                {error && (
+                    <div className="mt-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg" role="alert">
+                        {error}
+                    </div>
+                )}
+
+                {/* Output Section */}
+                {!isLoading && (namaProduk || analisisSwot || analisisBmc || saranMerkJual.length > 0 || caraPembuatan || saranKemasan.length > 0 || caraPemasaran || logoUrl || analisisPasar || simulasiKeuangan || kontenPemasaran) && (
+                    <div id="output-section" className="mt-10 pt-8 border-t-2 border-indigo-200">
+                        <h2 className="text-2xl sm:text-3xl font-bold text-indigo-700 mb-6 text-center">Hasil Analisis Ide Usaha</h2>
+
+                        {namaProduk && (
+                            <div className="bg-blue-50 p-5 rounded-xl shadow-md mb-6 border border-blue-200">
+                                <h3 className="text-xl font-semibold text-blue-800 mb-3 flex items-center">
+                                    <svg className="w-6 h-6 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                                    Nama Produk
+                                </h3>
+                                <p className="text-lg text-gray-700">{namaProduk}</p>
+                            </div>
+                        )}
+
+                        {isLogoLoading && (
+                            <div className="mt-6 p-4 bg-gray-100 border border-gray-300 text-gray-700 rounded-lg flex items-center justify-center">
+                                <svg className="animate-spin h-5 w-5 mr-3 text-gray-600" viewBox="0 0 24 24">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                Membuat Logo...
+                            </div>
+                        )}
+                        {logoUrl && !isLogoLoading && (
+                            <div className="bg-gray-50 p-5 rounded-xl shadow-md border border-gray-200 text-center mb-6">
+                                <h3 className="text-xl font-semibold text-gray-800 mb-3 flex items-center justify-center">
+                                    <svg className="w-6 h-6 mr-2 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 12v10a1 1 0 001 1h3m10-11l2 2m-2 2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                                    Logo Label
+                                </h3>
+                                <img src={logoUrl} alt="Generated Product Logo" className="mx-auto mt-4 max-w-full h-auto rounded-lg shadow-lg" />
+                            </div>
+                        )}
+
+                        {analisisSwot && (
+                            <div className="bg-green-50 p-5 rounded-xl shadow-md mb-6 border border-green-200">
+                                <h3 className="text-xl font-semibold text-green-800 mb-3 flex items-center">
+                                    <svg className="w-6 h-6 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17v-2m3 2v-4m3 2v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                    Analisis SWOT
+                                </h3>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-gray-700">
+                                    <div>
+                                        <h4 className="font-medium text-green-700 mb-1">Kekuatan:</h4>
+                                        <ul className="list-disc list-inside ml-4">
+                                            {analisisSwot.kekuatan.map((item, index) => (
+                                                <li key={index}>{item}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-medium text-green-700 mb-1">Kelemahan:</h4>
+                                        <ul className="list-disc list-inside ml-4">
+                                            {analisisSwot.kelemahan.map((item, index) => (
+                                                <li key={index}>{item}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-medium text-green-700 mb-1">Peluang:</h4>
+                                        <ul className="list-disc list-inside ml-4">
+                                            {analisisSwot.peluang.map((item, index) => (
+                                                <li key={index}>{item}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-medium text-green-700 mb-1">Ancaman:</h4>
+                                        <ul className="list-disc list-inside ml-4">
+                                            {analisisSwot.ancaman.map((item, index) => (
+                                                <li key={index}>{item}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {analisisBmc && (
+                            <div className="bg-purple-50 p-5 rounded-xl shadow-md mb-6 border border-purple-200">
+                                <h3 className="text-xl font-semibold text-purple-800 mb-3 flex items-center">
+                                    <svg className="w-6 h-6 mr-2 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"></path></svg>
+                                    Analisis Business Model Canvas
+                                </h3>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-gray-700">
+                                    {Object.entries(analisisBmc).map(([key, value]) => (
+                                        <div key={key} className="bg-purple-100 p-3 rounded-lg border border-purple-200">
+                                            <h4 className="font-medium text-purple-700 mb-1 capitalize">
+                                                {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}:
+                                            </h4>
+                                            <p className="text-sm">{value}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {analisisPasar && (
+                            <div className="bg-cyan-50 p-5 rounded-xl shadow-md mb-6 border border-cyan-200">
+                                <h3 className="text-xl font-semibold text-cyan-800 mb-3 flex items-center">
+                                    <svg className="w-6 h-6 mr-2 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 12l3-3 3 3 4-4M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h10a2 2 0 012 2v4m-4 5h4m-4 0v4"></path></svg>
+                                    Analisis Data Pasar (Simulasi)
+                                </h3>
+                                <div className="text-gray-700 space-y-3">
+                                    <div>
+                                        <h4 className="font-medium text-cyan-700 mb-1">Tren Pasar:</h4>
+                                        <p>{analisisPasar.trenPasar}</p>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-medium text-cyan-700 mb-1">Analisis Pesaing:</h4>
+                                        <p>{analisisPasar.analisisPesaing}</p>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-medium text-cyan-700 mb-1">Estimasi Ukuran Pasar:</h4>
+                                        <p>{analisisPasar.ukuranPasarEstimasi}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {simulasiKeuangan && (
+                            <div className="bg-lime-50 p-5 rounded-xl shadow-md mb-6 border border-lime-200">
+                                <h3 className="text-xl font-semibold text-lime-800 mb-3 flex items-center">
+                                    <svg className="w-6 h-6 mr-2 text-lime-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                                    Simulasi Keuangan Dasar
+                                </h3>
+                                <div className="text-gray-700 space-y-3">
+                                    <div>
+                                        <h4 className="font-medium text-lime-700 mb-1">Estimasi Biaya Awal:</h4>
+                                        <p>{simulasiKeuangan.biayaAwalEstimasi}</p>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-medium text-lime-700 mb-1">Proyeksi Pendapatan Bulanan Sederhana:</h4>
+                                        <p>{simulasiKeuangan.proyeksiPendapatanBulananSederhana}</p>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-medium text-lime-700 mb-1">Estimasi Titik Impas:</h4>
+                                        <p>{simulasiKeuangan.titikImpasEstimasi}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {saranMerkJual.length > 0 && (
+                            <div className="bg-yellow-50 p-5 rounded-xl shadow-md mb-6 border border-yellow-200">
+                                <h3 className="text-xl font-semibold text-yellow-800 mb-3 flex items-center">
+                                    <svg className="w-6 h-6 mr-2 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 4a2 2 0 100 4m-3 13l9-11V3L3 14v7h11z"></path></svg>
+                                    Saran Merk Jual
+                                </h3>
+                                <ul className="list-disc list-inside ml-4 text-gray-700">
+                                    {saranMerkJual.map((item, index) => (
+                                        <li key={index}>{item}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+
+                        {caraPembuatan && (
+                            <div className="bg-orange-50 p-5 rounded-xl shadow-md mb-6 border border-orange-200">
+                                <h3 className="text-xl font-semibold text-orange-800 mb-3 flex items-center">
+                                    <svg className="w-6 h-6 mr-2 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                    Cara Pembuatan
+                                </h3>
+                                <p className="text-lg text-gray-700 whitespace-pre-line">{caraPembuatan}</p>
+                            </div>
+                        )}
+
+                        {saranKemasan.length > 0 && (
+                            <div className="bg-teal-50 p-5 rounded-xl shadow-md mb-6 border border-teal-200">
+                                <h3 className="text-xl font-semibold text-teal-800 mb-3 flex items-center">
+                                    <svg className="w-6 h-6 mr-2 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path></svg>
+                                    Saran Kemasan
+                                </h3>
+                                <ul className="list-disc list-inside ml-4 text-gray-700">
+                                    {saranKemasan.map((item, index) => (
+                                        <li key={index}>{item}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+
+                        {caraPemasaran && (
+                            <div className="bg-pink-50 p-5 rounded-xl shadow-md mb-6 border border-pink-200">
+                                <h3 className="text-xl font-semibold text-pink-800 mb-3 flex items-center">
+                                    <svg className="w-6 h-6 mr-2 text-pink-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                    Cara Pemasaran Efektif
+                                </h3>
+                                <p className="text-lg text-gray-700 whitespace-pre-line">{caraPemasaran}</p>
+                            </div>
+                        )}
+
+                        {kontenPemasaran && (
+                            <div className="bg-indigo-50 p-5 rounded-xl shadow-md mb-6 border border-indigo-200">
+                                <h3 className="text-xl font-semibold text-indigo-800 mb-3 flex items-center">
+                                    <svg className="w-6 h-6 mr-2 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 8h10M7 12h10M7 16h10M4 4v16a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2H6a2 2 0 00-2 2z"></path></svg>
+                                    Konten Pemasaran Kreatif
+                                </h3>
+                                <div className="text-gray-700 space-y-3">
+                                    <div>
+                                        <h4 className="font-medium text-indigo-700 mb-1">Slogan:</h4>
+                                        <ul className="list-disc list-inside ml-4">
+                                            {kontenPemasaran.slogan.map((item, index) => (
+                                                <li key={index}>{item}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-medium text-indigo-700 mb-1">Contoh Postingan Media Sosial:</h4>
+                                        <ul className="list-disc list-inside ml-4">
+                                            {kontenPemasaran.postinganMediaSosialContoh.map((item, index) => (
+                                                <li key={index}>{item}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-medium text-indigo-700 mb-1">Ide Materi Promosi:</h4>
+                                        <ul className="list-disc list-inside ml-4">
+                                            {kontenPemasaran.ideMateriPromosi.map((item, index) => (
+                                                <li key={index}>{item}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+export default App;
+
